@@ -49,7 +49,8 @@ clear_tmpfs() {
       rm_output="$(rm -r -f --one-file-system --preserve-root=all -- "${entry}" 2>&1)" && continue
       ## An empty directory that is a mount point cannot be deleted, and holds no
       ## data. systemd leaves /run/credentials behind like this.
-      [ -z "$(ls -A -- "${entry}" 2>&1)" ] && continue
+      ## '-b' keeps a file name that is only a newline visible to "$()".
+      [ -z "$(ls -A -b -- "${entry}" 2>&1)" ] && continue
       force_echo "wipe-ram.sh: ${rm_output}"
       tmpfs_cleared=no
    done
