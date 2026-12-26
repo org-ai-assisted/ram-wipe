@@ -21,7 +21,7 @@ Architecture: all
 ## installed, can avoid installation by using 'dummy-dependency'.
 ## See also: https://www.kicksecure.com/wiki/Dracut
 Depends: helper-scripts, dracut, secure-delete,
- kexec-tools, systemd-cryptsetup, ${misc:Depends}
+ kexec-tools, keyutils, systemd-cryptsetup, ${misc:Depends}
 Description: Wipe RAM on shutdown and reboot
  Helps protect sensitive data by wiping RAM during shutdown and reboot,
  which can help defend against cold boot attacks.

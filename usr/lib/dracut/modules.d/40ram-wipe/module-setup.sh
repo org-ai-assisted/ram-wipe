@@ -4,11 +4,16 @@
 ## Copyright (C) 2023 - 2023 Friedrich Doku <friedrichdoku@gmail.com>
 ## See the file COPYING for copying conditions.
 
+## style-ok: R-010 -- sourced by dracut, whose own shell options must not change.
+
 # called by dracut
 check() {
    require_binaries sync || return 1
    require_binaries sleep || return 1
    require_binaries dmsetup || return 1
+   require_binaries keyctl || return 1
+   require_binaries rm || return 1
+   require_binaries stat || return 1
    return 0
 }
 
@@ -19,12 +24,18 @@ depends() {
 
 # called by dracut
 install() {
+   ## Set by dracut.
+   # shellcheck disable=SC2154
+   : "${moddir}"
    inst_simple "/usr/libexec/ram-wipe/ram-wipe-lib.sh" "/lib/ram-wipe-lib.sh"
    inst_multiple sync
    inst_multiple sleep
    inst_multiple dmsetup
-   inst_hook shutdown 40 "$moddir/wipe-ram.sh"
-   inst_hook cleanup 80 "$moddir/wipe-ram-needshutdown.sh"
+   inst_multiple keyctl
+   inst_multiple rm
+   inst_multiple stat
+   inst_hook shutdown 40 "${moddir}/wipe-ram.sh"
+   inst_hook cleanup 80 "${moddir}/wipe-ram-needshutdown.sh"
 }
 
 # called by dracut
