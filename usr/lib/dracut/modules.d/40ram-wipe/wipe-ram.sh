@@ -15,10 +15,17 @@
 # shellcheck disable=SC1091
 . /lib/ram-wipe-lib.sh
 
-## systemd caches the disk encryption passphrase in the user keyring of root. The
-## kernel keeps an expired key in RAM for several more minutes.
+## systemd caches the disk encryption passphrase in the user keyring of root (@u), or
+## if so configured, in the user-session (@us) or session (@s) keyring. The kernel
+## keeps an expired key in RAM for several more minutes.
 clear_keyring() {
-   keyctl clear @u
+   #local keyring
+
+   for keyring in @u @us @s; do
+      keyctl clear "${keyring}"
+   done
+   ## The kernel wipes the removed keys in the background, some milliseconds later.
+   sleep 1
 }
 
 ## Files on a tmpfs stay in RAM until deleted. Nothing unmounts these two. systemd
