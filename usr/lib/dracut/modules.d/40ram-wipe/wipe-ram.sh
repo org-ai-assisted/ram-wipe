@@ -21,7 +21,8 @@ clear_keyring() {
    keyctl clear @u
 }
 
-## Files on a tmpfs stay in RAM until deleted. Nothing unmounts these two.
+## Files on a tmpfs stay in RAM until deleted. Nothing unmounts these two. systemd
+## unmounts every other tmpfs, including those below /run.
 clear_tmpfs() {
    #local directory entry
    directory="$1"
@@ -30,11 +31,15 @@ clear_tmpfs() {
 
    for entry in "${directory}"/* "${directory}"/.[!.]* "${directory}"/..?*; do
       ## The root file system this script is running from.
-      [ "${entry}" = "${directory}/initramfs" ] && continue
+      case "${entry}" in
+         /run/initramfs|/oldsys/run/initramfs)
+            continue
+            ;;
+      esac
       ## A disk might still be mounted below. Both options are required to never
       ## delete from it: '--preserve-root=all' if "${entry}" itself is the mount
       ## point, '--one-file-system' if the mount point is further below.
-      rm -r -f --one-file-system --preserve-root=all -- "${entry}"
+      rm -r -f --one-file-system --preserve-root=all -- "${entry}" || tmpfs_cleared=no
    done
 }
 
@@ -48,7 +53,7 @@ drop_caches() {
 
 ram_wipe() {
    ## 'local' is unavailable in 'sh'.
-   #local kernel_wiperam_setting tmpfs_directory dmsetup_actual_output dmsetup_expected_output
+   #local kernel_wiperam_setting tmpfs_cleared tmpfs_directory dmsetup_actual_output dmsetup_expected_output
 
    ## getarg returns the last parameter only.
    kernel_wiperam_setting="$(getarg wiperam)"
@@ -61,6 +66,7 @@ ram_wipe() {
    force_echo "wipe-ram.sh: RAM extraction attack defense... Starting RAM wipe pass during shutdown..."
 
    clear_keyring
+   tmpfs_cleared=yes
    ## dracut moves the mounts of the stopped system to /oldsys, unless systemd has
    ## already moved them.
    for tmpfs_directory in /run /dev/shm /oldsys/run /oldsys/dev/shm; do
@@ -68,7 +74,11 @@ ram_wipe() {
    done
    drop_caches
 
-   force_echo "wipe-ram.sh: RAM wipe pass completed, OK."
+   if [ "${tmpfs_cleared}" = "yes" ]; then
+      force_echo "wipe-ram.sh: RAM wipe pass completed, OK."
+   else
+      force_echo "wipe-ram.sh: Some files in RAM could not be deleted! RAM wipe incomplete!"
+   fi
 
    ## In theory might be better to check this beforehand, but the test is
    ## really fast.
