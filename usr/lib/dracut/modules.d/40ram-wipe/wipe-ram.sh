@@ -31,7 +31,7 @@ clear_keyring() {
 ## Files on a tmpfs stay in RAM until deleted. Nothing unmounts these two. systemd
 ## unmounts every other tmpfs, including those below /run.
 clear_tmpfs() {
-   #local directory entry
+   #local directory entry rm_output
    directory="$1"
 
    [ "$(stat -f -c %T -- "${directory}" 2>/dev/null)" = "tmpfs" ] || return 0
@@ -46,7 +46,12 @@ clear_tmpfs() {
       ## A disk might still be mounted below. Both options are required to never
       ## delete from it: '--preserve-root=all' if "${entry}" itself is the mount
       ## point, '--one-file-system' if the mount point is further below.
-      rm -r -f --one-file-system --preserve-root=all -- "${entry}" || tmpfs_cleared=no
+      rm_output="$(rm -r -f --one-file-system --preserve-root=all -- "${entry}" 2>&1)" && continue
+      ## An empty directory that is a mount point cannot be deleted, and holds no
+      ## data. systemd leaves /run/credentials behind like this.
+      [ -z "$(ls -A -- "${entry}" 2>&1)" ] && continue
+      force_echo "wipe-ram.sh: ${rm_output}"
+      tmpfs_cleared=no
    done
 }
 

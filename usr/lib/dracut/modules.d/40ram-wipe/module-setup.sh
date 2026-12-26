@@ -12,6 +12,7 @@ check() {
    require_binaries sleep || return 1
    require_binaries dmsetup || return 1
    require_binaries keyctl || return 1
+   require_binaries ls || return 1
    require_binaries rm || return 1
    require_binaries stat || return 1
    return 0
@@ -32,6 +33,7 @@ install() {
    inst_multiple sleep
    inst_multiple dmsetup
    inst_multiple keyctl
+   inst_multiple ls
    inst_multiple rm
    inst_multiple stat
    inst_hook shutdown 40 "${moddir}/wipe-ram.sh"
