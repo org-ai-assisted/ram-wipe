@@ -19,10 +19,12 @@
 ## if so configured, in the user-session (@us) or session (@s) keyring. The kernel
 ## keeps an expired key in RAM for several more minutes.
 clear_keyring() {
-   #local keyring
+   #local keyring keyctl_output
 
    for keyring in @u @us @s; do
-      keyctl clear "${keyring}"
+      keyctl_output="$(keyctl clear "${keyring}" 2>&1)" && continue
+      force_echo "wipe-ram.sh: Clearing keyring '${keyring}' failed: ${keyctl_output}"
+      wipe_complete=no
    done
    ## The kernel wipes the removed keys in the background, some milliseconds later.
    sleep 1
@@ -52,7 +54,7 @@ clear_tmpfs() {
       ## '-b' keeps a file name that is only a newline visible to "$()".
       [ -z "$(ls -A -b -- "${entry}" 2>&1)" ] && continue
       force_echo "wipe-ram.sh: ${rm_output}"
-      tmpfs_cleared=no
+      wipe_complete=no
    done
 }
 
@@ -66,7 +68,7 @@ drop_caches() {
 
 ram_wipe() {
    ## 'local' is unavailable in 'sh'.
-   #local kernel_wiperam_setting tmpfs_cleared tmpfs_directory dmsetup_actual_output dmsetup_expected_output
+   #local kernel_wiperam_setting wipe_complete tmpfs_directory dmsetup_actual_output dmsetup_expected_output
 
    ## getarg returns the last parameter only.
    kernel_wiperam_setting="$(getarg wiperam)"
@@ -78,8 +80,8 @@ ram_wipe() {
 
    force_echo "wipe-ram.sh: RAM extraction attack defense... Starting RAM wipe pass during shutdown..."
 
+   wipe_complete=yes
    clear_keyring
-   tmpfs_cleared=yes
    ## dracut moves the mounts of the stopped system to /oldsys, unless systemd has
    ## already moved them.
    for tmpfs_directory in /run /dev/shm /oldsys/run /oldsys/dev/shm; do
@@ -87,10 +89,10 @@ ram_wipe() {
    done
    drop_caches
 
-   if [ "${tmpfs_cleared}" = "yes" ]; then
+   if [ "${wipe_complete}" = "yes" ]; then
       force_echo "wipe-ram.sh: RAM wipe pass completed, OK."
    else
-      force_echo "wipe-ram.sh: Some files in RAM could not be deleted! RAM wipe incomplete!"
+      force_echo "wipe-ram.sh: Some files or keys in RAM could not be deleted! RAM wipe incomplete!"
    fi
 
    ## In theory might be better to check this beforehand, but the test is
