@@ -48,6 +48,7 @@ clear_tmpfs() {
       ## A disk might still be mounted below. Both options are required to never
       ## delete from it: '--preserve-root=all' if "${entry}" itself is the mount
       ## point, '--one-file-system' if the mount point is further below.
+      ## style-ok: lpe-home-recursive-write -- runs at shutdown, when no user process is left.
       rm_output="$(rm -r -f --one-file-system --preserve-root=all -- "${entry}" 2>&1)" && continue
       ## An empty directory that is a mount point cannot be deleted, and holds no
       ## data. systemd leaves /run/credentials behind like this.
